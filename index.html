@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard Laporan Hafazan — Unit Quranik</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#111820; --panel:#161d27; --panel2:#1b2430;
+    --line:#243040; --line2:#2c3a4d;
+    --txt:#e8eef6; --muted:#8b9bb0; --muted2:#5f7189;
+    --emerald:#10b981; --emerald-d:#059669; --teal:#2dd4bf;
+    --gold:#f5b942; --gold-d:#d99b1e;
+    --blue:#4f8cff; --purple:#a855f7; --pink:#ec4899; --orange:#f97316; --green:#22c55e;
+    --red:#ef4444; --ok:#22c55e;
+    --radius:16px;
+    --f: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  body.light{
+    --bg:#eef2f7; --bg2:#e4eaf2; --panel:#ffffff; --panel2:#f4f7fb;
+    --line:#e2e8f0; --line2:#cbd5e1;
+    --txt:#0f172a; --muted:#5a6b82; --muted2:#94a3b8;
+  }
+  body.light .topbar{background:rgba(255,255,255,.82)}
+  body.light .sidebar{background:linear-gradient(180deg,#ffffff,#f1f5fa)}
+  body.light .bar{background:#e2e8f0}
+  body.light ::-webkit-scrollbar-thumb{background:#cbd5e1}
+  body.light .brand .logo{box-shadow:0 6px 18px rgba(16,185,129,.22)}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:var(--f);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  button{font-family:inherit}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#26313f;border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- Layout ---------- */
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:250px;flex:0 0 250px;background:linear-gradient(180deg,#0b1017,#0d1117);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:12px;padding:22px 20px 18px}
+  .brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--emerald),var(--teal));
+    display:grid;place-items:center;font-size:20px;box-shadow:0 6px 18px rgba(16,185,129,.28)}
+  .brand h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px}
+  .brand span{font-size:11px;color:var(--muted);display:block;font-weight:400}
+  .nav{padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+  .nav .cap{font-size:10.5px;letter-spacing:1.4px;color:var(--muted2);text-transform:uppercase;padding:16px 12px 6px;font-weight:700}
+  .nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;color:var(--muted);
+    padding:11px 12px;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:500;transition:.15s}
+  .nav button .ic{width:20px;text-align:center;font-size:15px}
+  .nav button:hover{background:var(--panel);color:var(--txt)}
+  .nav button.active{background:linear-gradient(135deg,rgba(16,185,129,.16),rgba(45,212,191,.06));color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(16,185,129,.25)}
+  .sidebar .foot{margin-top:auto;padding:14px 16px;border-top:1px solid var(--line);font-size:11px;color:var(--muted2)}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(13,17,23,.85);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:14px 26px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .topbar .crumb{font-size:19px;font-weight:700}
+  .topbar .crumb small{font-size:12.5px;color:var(--muted);font-weight:500;margin-left:8px}
+  .topbar .spacer{flex:1}
+  .status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);background:var(--panel);
+    padding:7px 12px;border-radius:20px;border:1px solid var(--line)}
+  .status .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .status.warn .dot{background:var(--gold)}
+  .theme-toggle{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--muted);
+    background:var(--panel);padding:8px 14px;border-radius:20px;border:1px solid var(--line);cursor:pointer;
+    white-space:nowrap;transition:.15s;font-family:inherit}
+  .theme-toggle:hover{border-color:var(--emerald);color:var(--txt)}
+  .content{padding:24px 26px 60px;max-width:1400px;width:100%;margin:0 auto}
+
+  /* ---------- Generic UI ---------- */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .grid{display:grid;gap:18px}
+  .row{display:flex;gap:18px;flex-wrap:wrap}
+  .btn{border:0;border-radius:11px;padding:10px 16px;font-size:13.5px;font-weight:600;cursor:pointer;transition:.15s;
+    display:inline-flex;align-items:center;gap:8px}
+  .btn.primary{background:linear-gradient(135deg,var(--emerald),var(--emerald-d));color:#fff;box-shadow:0 6px 16px rgba(16,185,129,.28)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#1a1200}
+  .btn.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line2)}
+  .btn.ghost:hover{border-color:var(--emerald)}
+  .btn.danger{background:rgba(239,68,68,.12);color:#ff8b8b;border:1px solid rgba(239,68,68,.3)}
+  .btn.sm{padding:7px 11px;font-size:12px;border-radius:9px}
+  select,input[type=number],input[type=text]{background:var(--panel2);border:1px solid var(--line2);color:var(--txt);
+    border-radius:10px;padding:9px 12px;font-size:13.5px;font-family:inherit;outline:none}
+  select:focus,input:focus{border-color:var(--emerald)}
+  label.fld{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:600}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:20px}
+  .pill.up{background:rgba(34,197,94,.14);color:#4ade80}
+  .pill.down{background:rgba(239,68,68,.14);color:#ff7a7a}
+  .pill.flat{background:rgba(139,155,176,.14);color:var(--muted)}
+  .sec-title{font-size:16px;font-weight:700;margin:0 0 2px}
+  .sec-sub{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+  .muted{color:var(--muted)}
+  .empty{border:1px dashed var(--line2);border-radius:14px;padding:34px;text-align:center;color:var(--muted)}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:#0d3d2c;color:#eafff5;
+    border:1px solid var(--emerald);padding:12px 20px;border-radius:12px;font-weight:600;font-size:13px;opacity:0;
+    transition:.25s;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#3d0d0d;border-color:var(--red);color:#ffe7e7}
+
+  /* Stat cards */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden}
+  .stat .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px;margin-bottom:14px}
+  .stat .val{font-size:28px;font-weight:800;letter-spacing:.3px;line-height:1}
+  .stat .lbl{font-size:12.5px;color:var(--muted);margin-top:6px;font-weight:500}
+  .stat .sub{font-size:11px;color:var(--muted2);margin-top:8px}
+
+  /* target bars */
+  .targets{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .tcard{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:14px}
+  .tcard .th{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .tcard .tt{font-size:12.5px;font-weight:700}
+  .tcard .tp{font-size:20px;font-weight:800}
+  .tcard .tg{font-size:10.5px;color:var(--muted);margin-bottom:10px}
+  .bar{height:8px;border-radius:6px;background:#0c121a;overflow:hidden}
+  .bar > i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--emerald),var(--teal))}
+
+  .chart-wrap{position:relative;width:100%}
+  canvas{max-width:100%}
+
+  /* Data table */
+  table.data{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.data th,table.data td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  table.data thead th{background:var(--panel2);font-weight:700;position:sticky;top:0}
+  table.data td.jz{font-weight:700;background:var(--bg2)}
+  table.data tr.khatam td{background:rgba(16,185,129,.08);font-weight:700}
+  table.data tr.total td{background:var(--panel2);font-weight:800}
+  .tbl-scroll{overflow:auto;max-height:560px;border-radius:12px;border:1px solid var(--line)}
+
+  /* Entry grid */
+  .entry-grid{width:100%;border-collapse:collapse;font-size:12.5px}
+  .entry-grid th,.entry-grid td{border:1px solid var(--line);padding:3px;text-align:center}
+  .entry-grid thead th{background:var(--panel2);position:sticky;top:0;z-index:2;padding:8px}
+  .entry-grid td.jz{background:var(--bg2);font-weight:700;width:70px}
+  .entry-grid input{width:64px;background:transparent;border:1px solid transparent;border-radius:6px;text-align:center;padding:5px 2px;color:var(--txt)}
+  .entry-grid input:hover{border-color:var(--line2)}
+  .entry-grid input:focus{border-color:var(--emerald);background:var(--panel2)}
+  .entry-grid tr.khatam td.jz{color:var(--teal)}
+  .entry-grid tfoot td{background:var(--panel2);font-weight:800;padding:8px}
+
+  .saved-list{display:flex;flex-direction:column;gap:8px}
+  .saved-item{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:11px;padding:11px 14px}
+  .saved-item .nm{font-weight:700}
+  .saved-item .mt{font-size:11.5px;color:var(--muted)}
+  .saved-item .sp{flex:1}
+
+  .tabs{display:flex;gap:6px;background:var(--panel2);padding:5px;border-radius:12px;width:fit-content}
+  .tabs button{border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:9px;cursor:pointer;font-weight:600;font-size:13px}
+  .tabs button.active{background:var(--emerald);color:#fff}
+
+  .charts-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .view{display:none}
+  .view.active{display:block}
+
+  /* ---------- REPORT (light paper look, print friendly) ---------- */
+  #reportOutput{display:none}
+  .paper{background:#fff;color:#141414;border-radius:14px;padding:34px 38px;margin-top:20px;
+    box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .paper h2{margin:0 0 2px;font-size:22px;color:#0f172a}
+  .paper .rsub{color:#475569;font-size:13px;margin-bottom:18px}
+  .paper .rmeta{display:flex;gap:26px;flex-wrap:wrap;margin:14px 0 22px;padding:14px 0;border-top:2px solid #10b981;border-bottom:1px solid #e2e8f0}
+  .paper .rmeta .m .k{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.5px}
+  .paper .rmeta .m .v{font-size:22px;font-weight:800;color:#0f172a}
+  .paper table.rt{width:100%;border-collapse:collapse;font-size:11.5px;margin:8px 0 20px}
+  .paper table.rt th,.paper table.rt td{border:1px solid #cbd5e1;padding:5px 6px;text-align:center;color:#1e293b}
+  .paper table.rt thead th{background:#0f766e;color:#fff}
+  .paper table.rt tr.k td{background:#d1fae5;font-weight:700}
+  .paper table.rt tr.t td{background:#e2e8f0;font-weight:800}
+  .paper .rchart{page-break-inside:avoid;margin:18px 0}
+  .paper .rchart h3{font-size:14px;color:#0f172a;margin:0 0 6px;border-left:4px solid #10b981;padding-left:10px}
+  .paper .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .paper .rfoot{margin-top:22px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;display:flex;justify-content:space-between}
+
+  @media (max-width:1080px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .targets{grid-template-columns:repeat(2,1fr)}
+    .charts-2,.paper .rgrid{grid-template-columns:1fr}
+  }
+  .hamb{display:none;background:var(--panel2);border:1px solid var(--line2);color:var(--txt);
+    width:40px;height:40px;border-radius:10px;font-size:18px;cursor:pointer;flex:0 0 auto}
+  .hamb:hover{border-color:var(--emerald)}
+  .backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90}
+  .backdrop.show{display:block}
+  @media (max-width:820px){
+    .sidebar{position:fixed;left:0;top:0;height:100vh;z-index:100;transform:translateX(-100%);
+      transition:transform .25s ease;box-shadow:0 0 40px rgba(0,0,0,.6)}
+    .sidebar.open{transform:translateX(0)}
+    .hamb{display:grid;place-items:center}
+    .content{padding:16px}
+    .topbar{padding:12px 16px}
+    .topbar .crumb{font-size:16px}
+  }
+
+  @media print{
+    @page{size:A4;margin:12mm}
+    .sidebar,.topbar,.no-print{display:none !important}
+    .app,.main,.content{display:block;padding:0;margin:0;max-width:none}
+    body{background:#fff}
+    .view{display:none !important}
+    #reportOutput{display:block !important}
+    .paper{box-shadow:none;border-radius:0;padding:0;margin:0}
+    .paper .rchart{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar no-print">
+    <div class="brand">
+      <div class="logo">📖</div>
+      <div><h1>Unit Quranik</h1><span>Dashboard Hafazan</span></div>
+    </div>
+    <nav class="nav">
+      <div class="cap">Utama</div>
+      <button data-view="dashboard" class="active"><span class="ic">📊</span> Dashboard</button>
+      <button data-view="entry"><span class="ic">✍️</span> Kemasukan Data</button>
+      <div class="cap">Analisis</div>
+      <button data-view="analysis"><span class="ic">📶</span> Analisis Kemajuan</button>
+      <button data-view="compare"><span class="ic">📈</span> Perbandingan</button>
+      <button data-view="report"><span class="ic">📄</span> Jana Laporan</button>
+      <div class="cap">Sistem</div>
+      <button data-view="settings"><span class="ic">⚙️</span> Data & Sandaran</button>
+    </nav>
+    <div class="foot">
+      MRSM Kota Putra (Ulul Albab)<br>Jab. Pengajian Islam · 2026
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar no-print">
+      <button class="hamb" id="hambBtn" aria-label="Menu">☰</button>
+      <div class="crumb" id="crumbTitle">Dashboard <small id="crumbSub">Ringkasan prestasi hafazan</small></div>
+      <div class="spacer"></div>
+      <label class="fld" style="flex-direction:row;align-items:center;gap:8px">
+        <span style="white-space:nowrap">Bulan aktif</span>
+        <select id="globalMonth"></select>
+      </label>
+      <button class="theme-toggle" id="themeToggle" aria-label="Tukar tema">☀️ Mod Terang</button>
+    </div>
+
+    <div class="content">
+
+      <!-- =============== DASHBOARD =============== -->
+      <section class="view active" id="view-dashboard">
+        <div id="dashEmpty"></div>
+        <div id="dashBody" style="display:none">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+            <button class="btn ghost sm" onclick="showView('entry')">✍️ Masukkan / Edit Data Bulan</button>
+            <button class="btn ghost sm" onclick="showView('analysis')">📶 Analisis Kemajuan</button>
+            <button class="btn ghost sm" onclick="showView('compare')">📈 Laporan Perbandingan</button>
+            <button class="btn ghost sm" onclick="showView('report')">📄 Jana & Cetak Laporan PDF</button>
+          </div>
+          <div class="stats" style="margin-bottom:18px">
+            <div class="stat">
+              <div class="ic" style="background:rgba(79,140,255,.16);color:var(--blue)">👥</div>
+              <div class="val" id="sJumlah">0</div>
+              <div class="lbl">Jumlah Pelajar (bulan semasa)</div>
+              <div class="sub" id="sJumlahSub"></div>
+            </div>
+            <div class="stat">
+              <div class="ic" style="background:rgba(16,185,129,.16);color:var(--emerald)">🏅</div>
+              <div class="val" id="sKhatam">0</div>
+              <div class="lbl">Khatam Tahun Semasa (Jan → semasa)</div>
+              <div class="sub" id="sKhatamSub"></div>
+            </div>
+            <div class="stat">
+              <div class="ic" style="background:rgba(245,185,66,.16);color:var(--gold)">🎯</div>
+              <div class="val" id="sPeratus">0%</div>
+              <div class="lbl">Peratus Pencapaian Khatam</div>
+              <div class="sub">Bilangan khatam ÷ jumlah pelajar</div>
+            </div>
+            <div class="stat">
+              <div class="ic" style="background:rgba(168,85,247,.16);color:var(--purple)">✨</div>
+              <div class="val" id="sHafizBaru">0</div>
+              <div class="lbl">Bilangan Hafiz Semasa</div>
+              <div class="sub" id="sHafizBaruSub">Pelajar telah khatam</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:6px">
+              <div>
+                <p class="sec-title">Kedudukan Juzuk Mengikut Tingkatan</p>
+                <p class="sec-sub" style="margin:0">Bilangan pelajar pada setiap kedudukan juzuk — graf garis</p>
+              </div>
+              <label class="fld" style="flex-direction:row;align-items:center;gap:8px">
+                <span>Tingkatan</span>
+                <select id="dashTingkatan">
+                  <option value="all">Semua Tingkatan</option>
+                  <option value="1">Tingkatan 1</option>
+                  <option value="2">Tingkatan 2</option>
+                  <option value="3">Tingkatan 3</option>
+                  <option value="4">Tingkatan 4</option>
+                  <option value="5">Tingkatan 5</option>
+                </select>
+              </label>
+            </div>
+            <div class="chart-wrap" style="height:360px"><canvas id="dashLine"></canvas></div>
+          </div>
+
+          <div class="card">
+            <p class="sec-title">Peratus Pelajar Mencapai Sasaran Hafazan</p>
+            <p class="sec-sub">Sasaran: T1 → Juzuk 6 · T2 → Juzuk 14 · T3 → Juzuk 22 · T4 → Juzuk 28 · T5 → Khatam</p>
+            <div class="targets" id="targetCards"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============== KEMASUKAN DATA =============== -->
+      <section class="view" id="view-entry">
+        <div class="row" style="margin-bottom:18px">
+          <div class="card" style="flex:1;min-width:280px">
+            <p class="sec-title">Bulan Laporan</p>
+            <p class="sec-sub">Pilih bulan & tahun, masukkan bilangan pelajar pada setiap juzuk, kemudian simpan.</p>
+            <div class="row" style="gap:12px">
+              <label class="fld">Tahun
+                <select id="entryYear"></select>
+              </label>
+              <label class="fld">Bulan
+                <select id="entryMonth"></select>
+              </label>
+              <div style="display:flex;align-items:flex-end;gap:8px">
+                <button class="btn ghost" id="loadEntry">Muat data sedia ada</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="flex:1;min-width:280px">
+            <p class="sec-title">Rekod Tersimpan</p>
+            <p class="sec-sub">Klik untuk edit. Data disimpan dalam peranti anda.</p>
+            <div class="saved-list" id="savedList"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+            <div>
+              <p class="sec-title" id="entryGridTitle">Bilangan Pelajar Mengikut Juzuk</p>
+              <p class="sec-sub" style="margin:0">Jumlah & peratus dikira automatik. Baris KHATAM = pelajar yang telah khatam.</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn ghost sm" id="clearEntry">Kosongkan</button>
+              <button class="btn primary" id="saveEntry">💾 Simpan Bulan Ini</button>
+            </div>
+          </div>
+          <div class="tbl-scroll" style="max-height:620px">
+            <table class="entry-grid" id="entryGrid"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============== ANALISIS KEMAJUAN =============== -->
+      <section class="view" id="view-analysis">
+        <div class="card no-print" style="margin-bottom:18px">
+          <p class="sec-title">Analisis Kemajuan Prestasi Hafazan</p>
+          <p class="sec-sub">Trend kemajuan dari Januari hingga bulan terkini bagi tahun yang dipilih. Gabungan semua bulan tersimpan.</p>
+          <div class="row" style="gap:14px;align-items:flex-end">
+            <label class="fld">Tahun
+              <select id="anaYear"></select>
+            </label>
+            <label class="fld">Skop
+              <select id="anaScope">
+                <option value="all">Keseluruhan</option>
+                <option value="byT">Mengikut Tingkatan</option>
+              </select>
+            </label>
+            <label class="fld" id="anaTWrap" style="display:none">Tingkatan
+              <select id="anaTingkatan">
+                <option value="all">Semua Tingkatan</option>
+                <option value="1">Tingkatan 1</option>
+                <option value="2">Tingkatan 2</option>
+                <option value="3">Tingkatan 3</option>
+                <option value="4">Tingkatan 4</option>
+                <option value="5">Tingkatan 5</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div id="anaBody"></div>
+      </section>
+
+      <!-- =============== PERBANDINGAN =============== -->
+      <section class="view" id="view-compare">
+        <div class="card" style="margin-bottom:18px">
+          <p class="sec-title">Perbandingan Dua Bulan</p>
+          <p class="sec-sub">Bandingkan prestasi antara dua bulan mengikut kumpulan juzuk. Boleh lihat keseluruhan atau satu tingkatan.</p>
+          <div class="row" style="gap:14px;align-items:flex-end">
+            <label class="fld">Bulan A
+              <select id="cmpA"></select>
+            </label>
+            <label class="fld">Bulan B
+              <select id="cmpB"></select>
+            </label>
+            <label class="fld">Skop
+              <select id="cmpScope">
+                <option value="all">Keseluruhan (semua tingkatan)</option>
+                <option value="1">Tingkatan 1</option>
+                <option value="2">Tingkatan 2</option>
+                <option value="3">Tingkatan 3</option>
+                <option value="4">Tingkatan 4</option>
+                <option value="5">Tingkatan 5</option>
+              </select>
+            </label>
+            <button class="btn primary" id="runCompare">Bandingkan</button>
+          </div>
+        </div>
+        <div id="compareBody"></div>
+      </section>
+
+      <!-- =============== JANA LAPORAN =============== -->
+      <section class="view" id="view-report">
+        <div class="card no-print">
+          <p class="sec-title">Jana Laporan Bulanan</p>
+          <p class="sec-sub">Hasilkan laporan lengkap (jadual + graf bar setiap tingkatan + graf garis semua tingkatan) untuk dicetak sebagai PDF.</p>
+          <div class="row" style="gap:14px;align-items:flex-end">
+            <label class="fld">Bulan Laporan
+              <select id="rptMonth"></select>
+            </label>
+            <label class="fld">Mod
+              <select id="rptMode">
+                <option value="single">Laporan tunggal (tanpa perbandingan)</option>
+                <option value="compare">Dengan perbandingan bulan lain</option>
+              </select>
+            </label>
+            <label class="fld" id="rptCmpWrap" style="display:none">Banding dengan
+              <select id="rptCmpMonth"></select>
+            </label>
+            <label class="fld">Skop
+              <select id="rptScope">
+                <option value="all">Keseluruhan (semua tingkatan)</option>
+                <option value="1">Tingkatan 1</option>
+                <option value="2">Tingkatan 2</option>
+                <option value="3">Tingkatan 3</option>
+                <option value="4">Tingkatan 4</option>
+                <option value="5">Tingkatan 5</option>
+              </select>
+            </label>
+            <button class="btn primary" id="genReport">📄 Jana Laporan</button>
+            <button class="btn gold" id="printReport" style="display:none">🖨️ Cetak PDF</button>
+          </div>
+        </div>
+        <div id="reportOutput"></div>
+      </section>
+
+      <!-- =============== SETTINGS =============== -->
+      <section class="view" id="view-settings">
+        <div class="row">
+          <div class="card" style="flex:1;min-width:300px">
+            <p class="sec-title">Sandaran Data (Backup)</p>
+            <p class="sec-sub">Data disimpan dalam pelayar peranti ini sahaja. Muat turun sandaran untuk pindah ke peranti/komputer lain atau simpan salinan selamat.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn primary" id="exportJson">⬇️ Muat Turun Sandaran (JSON)</button>
+              <label class="btn ghost" style="cursor:pointer">⬆️ Import Sandaran
+                <input type="file" id="importJson" accept="application/json" style="display:none">
+              </label>
+            </div>
+          </div>
+          <div class="card" style="flex:1;min-width:300px">
+            <p class="sec-title">Status Simpanan</p>
+            <p class="sec-sub" id="settingStore"></p>
+            <p class="sec-sub" id="settingCount"></p>
+            <button class="btn danger sm" id="wipeAll">Padam semua data</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <p class="sec-title">Panduan Ringkas</p>
+          <div class="sec-sub" style="line-height:1.7">
+            1. <b>Kemasukan Data</b> — pilih bulan, isi bilangan pelajar setiap juzuk, tekan Simpan.<br>
+            2. <b>Dashboard</b> — pilih bulan aktif di atas untuk lihat ringkasan & graf.<br>
+            3. <b>Perbandingan</b> — pilih dua bulan untuk banding prestasi.<br>
+            4. <b>Jana Laporan</b> — hasilkan laporan & cetak PDF (guna "Simpan sebagai PDF" pada dialog cetak).<br>
+            5. <b>Sandaran</b> — muat turun fail JSON dari semasa ke semasa supaya data tidak hilang.
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Aplikasi Dashboard Laporan Hafazan
+   Data model: reports = { "YYYY-M": { year, month, t:{1:{j:[30], k:khatam}, ...5} } }
+   ============================================================ */
+
+const MONTHS = ["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"];
+const TINGKATAN = [1,2,3,4,5];
+const TARGET = {1:6, 2:14, 3:22, 4:28, 5:'khatam'};
+const GROUPS = [
+  {label:"1-2",  from:1,  to:2},
+  {label:"3-5",  from:3,  to:5},
+  {label:"6-10", from:6,  to:10},
+  {label:"11-15",from:11, to:15},
+  {label:"16-20",from:16, to:20},
+  {label:"21-25",from:21, to:25},
+  {label:"26-30",from:26, to:30},
+];
+const T_COLORS = {1:'#4f8cff',2:'#a855f7',3:'#ec4899',4:'#f97316',5:'#22c55e'};
+
+/* ---------- Storage (localStorage w/ in-memory fallback) ---------- */
+const Store = {
+  KEY:'hafazan_reports_v1',
+  data:{},
+  mode:'device',   // 'device' or 'memory'
+  _mem:null,
+  load(){
+    try{
+      const raw = localStorage.getItem(this.KEY);
+      this.data = raw ? JSON.parse(raw) : {};
+      this.mode='device';
+    }catch(e){
+      this.mode='memory';
+      this.data = this._mem || {};
+    }
+  },
+  save(){
+    try{
+      localStorage.setItem(this.KEY, JSON.stringify(this.data));
+      this.mode='device';
+    }catch(e){
+      this.mode='memory';
+      this._mem = this.data;
+    }
+    updateStoreStatus();
+  }
+};
+
+/* ---------- Helpers ---------- */
+function keyOf(y,m){ return y+'-'+m; }
+function labelOf(rec){ return MONTHS[rec.month-1]+' '+rec.year; }
+function emptyT(){ return {j:new Array(30).fill(0), k:0}; }
+function newRec(y,m){ return {year:y,month:m,t:{1:emptyT(),2:emptyT(),3:emptyT(),4:emptyT(),5:emptyT()}}; }
+function totalT(t){ return t.j.reduce((a,b)=>a+ (+b||0),0) + (+t.k||0); }
+function totalRec(rec){ return TINGKATAN.reduce((s,tk)=>s+totalT(rec.t[tk]),0); }
+function khatamRec(rec){ return TINGKATAN.reduce((s,tk)=>s+(+rec.t[tk].k||0),0); }
+
+// count students reaching target for a tingkatan
+function targetCount(t, tk){
+  const tgt = TARGET[tk];
+  if(tgt==='khatam') return (+t.k||0);
+  let c = (+t.k||0);
+  for(let j=tgt;j<=30;j++) c += (+t.j[j-1]||0);
+  return c;
+}
+function targetPct(t, tk){
+  const tot = totalT(t); if(!tot) return 0;
+  return targetCount(t,tk)/tot*100;
+}
+
+// grouped counts for a single tingkatan -> [g1..g7, khatam]
+function groupCounts(t){
+  const arr = GROUPS.map(g=>{
+    let s=0; for(let j=g.from;j<=g.to;j++) s+=(+t.j[j-1]||0); return s;
+  });
+  arr.push(+t.k||0);
+  return arr;
+}
+// grouped percentages
+function groupPct(t){
+  const tot=totalT(t)||1;
+  return groupCounts(t).map(v=>v/tot*100);
+}
+// combine all tingkatan into one pseudo-t (for keseluruhan)
+function combineAll(rec){
+  const out=emptyT();
+  TINGKATAN.forEach(tk=>{
+    const t=rec.t[tk];
+    for(let i=0;i<30;i++) out.j[i]+=(+t.j[i]||0);
+    out.k+=(+t.k||0);
+  });
+  return out;
+}
+
+// sorted list of report keys (chronological)
+function sortedKeys(){
+  return Object.keys(Store.data).sort((a,b)=>{
+    const A=Store.data[a],B=Store.data[b];
+    return A.year-B.year || A.month-B.month;
+  });
+}
+// previous month record (chronologically before given key)
+function prevKey(k){
+  const ks=sortedKeys(); const i=ks.indexOf(k);
+  return i>0 ? ks[i-1] : null;
+}
+// khatam year-to-date: khatam count of latest month in same year (khatam is cumulative)
+function khatamYTD(rec){
+  // among all saved months of same year up to rec's month, take max khatam total (cumulative)
+  let best=0;
+  Object.values(Store.data).forEach(r=>{
+    if(r.year===rec.year && r.month<=rec.month){
+      best=Math.max(best, khatamRec(r));
+    }
+  });
+  return best;
+}
+
+/* ---- Metrik untuk Analisis Kemajuan ---- */
+// purata juzuk dihafaz bagi satu tingkatan (khatam dikira 30 juzuk)
+function avgJuzukT(t){
+  let s=0; for(let p=1;p<=30;p++) s+=p*(+t.j[p-1]||0);
+  s += 30*(+t.k||0);
+  const tot=totalT(t); return tot? s/tot : 0;
+}
+function avgJuzukRec(rec){ return avgJuzukT(combineAll(rec)); }
+function khatamPctT(t){ const tot=totalT(t); return tot? (+t.k||0)/tot*100 : 0; }
+function khatamPctRec(rec){ const tot=totalRec(rec); return tot? khatamRec(rec)/tot*100 : 0; }
+// peratus capai sasaran keseluruhan (berpemberat mengikut jumlah pelajar)
+function targetPctAll(rec){
+  let ach=0,tot=0;
+  TINGKATAN.forEach(tk=>{ ach+=targetCount(rec.t[tk],tk); tot+=totalT(rec.t[tk]); });
+  return tot? ach/tot*100 : 0;
+}
+// senarai bulan (kunci) bagi satu tahun, tersusun Jan->Dis
+function yearMonthKeys(year){
+  return sortedKeys().filter(k=>Store.data[k].year===year)
+    .sort((a,b)=>Store.data[a].month-Store.data[b].month);
+}
+function distinctYears(){
+  const ys=[...new Set(Object.values(Store.data).map(r=>r.year))];
+  return ys.sort((a,b)=>b-a);
+}
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg, err){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast show'+(err?' err':'');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.className='toast',2600);
+}
+
+/* ---------- Store status ---------- */
+function updateStoreStatus(){
+  const cnt=Object.keys(Store.data).length;
+  const sc=document.getElementById('settingStore');
+  const scc=document.getElementById('settingCount');
+  if(sc) sc.innerHTML = Store.mode==='device'
+    ? '✅ Simpanan peranti (localStorage) aktif. Data kekal walaupun tutup pelayar.'
+    : '⚠️ Mod pratonton dalam Claude — simpanan peranti tidak aktif. Muat turun fail & buka di pelayar / GitHub Pages untuk simpanan kekal.';
+  if(scc) scc.textContent = cnt+' bulan rekod tersimpan.';
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+const CRUMB={
+  dashboard:['Dashboard','Ringkasan prestasi hafazan'],
+  entry:['Kemasukan Data','Masukkan & edit data bulanan'],
+  analysis:['Analisis Kemajuan','Trend prestasi Januari → bulan semasa'],
+  compare:['Perbandingan','Banding prestasi antara bulan'],
+  report:['Jana Laporan','Hasilkan & cetak laporan PDF'],
+  settings:['Data & Sandaran','Simpanan peranti & backup']
+};
+document.querySelectorAll('.nav button').forEach(b=>{
+  b.addEventListener('click',()=>{ showView(b.dataset.view); closeDrawer(); });
+});
+
+/* Drawer (menu sisi pada skrin sempit) */
+const _sidebar=document.querySelector('.sidebar');
+const _backdrop=document.getElementById('backdrop');
+function openDrawer(){ _sidebar.classList.add('open'); _backdrop.classList.add('show'); }
+function closeDrawer(){ _sidebar.classList.remove('open'); _backdrop.classList.remove('show'); }
+document.getElementById('hambBtn').addEventListener('click',()=>{
+  _sidebar.classList.contains('open') ? closeDrawer() : openDrawer();
+});
+_backdrop.addEventListener('click',closeDrawer);
+
+/* Tema (Mod Gelap / Mod Terang) */
+const Theme={
+  KEY:'hafazan_theme',
+  get(){ try{return localStorage.getItem(this.KEY)||'dark'}catch(e){return 'dark'} },
+  set(v){ try{localStorage.setItem(this.KEY,v)}catch(e){} }
+};
+function applyTheme(mode){
+  document.body.classList.toggle('light', mode==='light');
+  const btn=document.getElementById('themeToggle');
+  btn.textContent = mode==='light' ? '🌙 Mod Gelap' : '☀️ Mod Terang';
+}
+function reRenderCharts(){
+  const active=document.querySelector('.view.active');
+  if(!active) return;
+  if(active.id==='view-dashboard'){ const k=currentGlobalKey(); if(k) renderDashLine(Store.data[k]); }
+  else if(active.id==='view-analysis'){ renderAnalysis(); }
+  else if(active.id==='view-compare' && document.getElementById('cmpCharts')){ runCompare(); }
+}
+document.getElementById('themeToggle').addEventListener('click',()=>{
+  const next = document.body.classList.contains('light') ? 'dark' : 'light';
+  Theme.set(next); applyTheme(next); reRenderCharts();
+});
+function showView(v){
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
+  document.getElementById('crumbTitle').firstChild.textContent=CRUMB[v][0]+' ';
+  document.getElementById('crumbSub').textContent=CRUMB[v][1];
+  if(v==='dashboard') renderDashboard();
+  if(v==='entry') renderEntryView();
+  if(v==='analysis') renderAnalysis();
+  if(v==='compare') refreshCompareSelectors();
+  if(v==='report') refreshReportSelectors();
+  if(v==='settings') updateStoreStatus();
+}
+
+/* ============================================================
+   GLOBAL MONTH SELECTOR
+   ============================================================ */
+function fillMonthSelect(sel, {emptyOpt}={}){
+  const ks=sortedKeys().reverse();
+  sel.innerHTML='';
+  if(emptyOpt){ const o=document.createElement('option'); o.value=''; o.textContent='— Tiada —'; sel.appendChild(o); }
+  ks.forEach(k=>{
+    const o=document.createElement('option'); o.value=k; o.textContent=labelOf(Store.data[k]); sel.appendChild(o);
+  });
+}
+function currentGlobalKey(){
+  const v=document.getElementById('globalMonth').value;
+  return v || sortedKeys().reverse()[0] || null;
+}
+document.getElementById('globalMonth').addEventListener('change',renderDashboard);
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+let dashChart;
+function renderDashboard(){
+  const gm=document.getElementById('globalMonth');
+  fillMonthSelect(gm);
+  const key=currentGlobalKey();
+  const emptyEl=document.getElementById('dashEmpty');
+  const body=document.getElementById('dashBody');
+  if(!key){
+    body.style.display='none';
+    emptyEl.innerHTML='<div class="empty"><h3 style="margin:0 0 6px">Belum ada data</h3>'+
+      '<p class="muted">Pergi ke <b>Kemasukan Data</b> untuk masukkan bilangan pelajar mengikut juzuk bagi bulan pertama anda.</p>'+
+      '<button class="btn primary" onclick="showView(\'entry\')">✍️ Masukkan Data</button></div>';
+    return;
+  }
+  emptyEl.innerHTML='';
+  body.style.display='block';
+  gm.value=key;
+  const rec=Store.data[key];
+
+  // stat cards
+  const jumlah=totalRec(rec);
+  const khYTD=khatamYTD(rec);
+  const pct= jumlah? (khatamRec(rec)/jumlah*100):0;
+  document.getElementById('sJumlah').textContent=jumlah.toLocaleString();
+  document.getElementById('sJumlahSub').textContent=labelOf(rec);
+  document.getElementById('sKhatam').textContent=khYTD.toLocaleString();
+  document.getElementById('sKhatamSub').textContent='Tahun '+rec.year+' (kumulatif)';
+  document.getElementById('sPeratus').textContent=pct.toFixed(1)+'%';
+
+  // bilangan hafiz semasa = jumlah pelajar telah khatam pada bulan ini
+  const nowKh = khatamRec(rec);
+  document.getElementById('sHafizBaru').textContent = nowKh.toLocaleString();
+  document.getElementById('sHafizBaruSub').textContent = 'Setakat '+labelOf(rec);
+
+  renderTargetCards(rec);
+  renderDashLine(rec);
+}
+
+function renderTargetCards(rec){
+  const wrap=document.getElementById('targetCards');
+  wrap.innerHTML='';
+  TINGKATAN.forEach(tk=>{
+    const t=rec.t[tk];
+    const p=targetPct(t,tk);
+    const tgt = TARGET[tk]==='khatam' ? 'Khatam' : 'Juzuk '+TARGET[tk];
+    const div=document.createElement('div');
+    div.className='tcard';
+    div.innerHTML=`<div class="th"><span class="tt">Tingkatan ${tk}</span><span class="tp" style="color:${T_COLORS[tk]}">${p.toFixed(1)}%</span></div>
+      <div class="tg">Sasaran: ${tgt} · ${targetCount(t,tk)}/${totalT(t)} pelajar</div>
+      <div class="bar"><i style="width:${Math.min(100,p)}%;background:linear-gradient(90deg,${T_COLORS[tk]},#ffffff33)"></i></div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function renderDashLine(rec){
+  const sel=document.getElementById('dashTingkatan').value;
+  const labels=[]; for(let j=1;j<=30;j++) labels.push('J'+j); labels.push('Khatam');
+  let datasets=[];
+  const build=(t,tk)=>({
+    label: tk==='all'?'':'Tingkatan '+tk,
+    data: t.j.map(v=>+v||0).concat([+t.k||0]),
+    borderColor: tk==='all'?'#10b981':T_COLORS[tk],
+    backgroundColor:'transparent',
+    borderWidth:2, tension:.35, pointRadius:2, pointHoverRadius:5
+  });
+  if(sel==='all'){
+    datasets = TINGKATAN.map(tk=>build(rec.t[tk],tk));
+  }else{
+    const tk=+sel;
+    const d=build(rec.t[tk],tk); d.label='Tingkatan '+tk; d.fill=true;
+    d.backgroundColor='rgba(16,185,129,.10)';
+    datasets=[d];
+  }
+  const ctx=document.getElementById('dashLine');
+  if(dashChart) dashChart.destroy();
+  dashChart=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets},
+    options:darkLineOpts('Bilangan pelajar')
+  });
+}
+
+function themeColors(){
+  return document.body.classList.contains('light')
+    ? {axis:'#5a6b82', grid:'#e4e9f0', legend:'#334155', tip:'#ffffff', tipTxt:'#334155', tipBorder:'#cbd5e1'}
+    : {axis:'#7d8ea3', grid:'#1c2531', legend:'#c7d2e0', tip:'#0d1117', tipTxt:'#c7d2e0', tipBorder:'#2c3a4d'};
+}
+function darkLineOpts(yTitle){
+  const c=themeColors();
+  return {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{labels:{color:c.legend,boxWidth:14,font:{size:12}}},
+      tooltip:{backgroundColor:c.tip,borderColor:c.tipBorder,borderWidth:1,titleColor:c.tipTxt,bodyColor:c.tipTxt}
+    },
+    scales:{
+      x:{grid:{color:c.grid},ticks:{color:c.axis,maxRotation:0,autoSkip:true,font:{size:10}}},
+      y:{grid:{color:c.grid},ticks:{color:c.axis},title:{display:!!yTitle,text:yTitle,color:c.axis},beginAtZero:true}
+    }
+  };
+}
+document.getElementById('dashTingkatan').addEventListener('change',()=>{
+  const key=currentGlobalKey(); if(key) renderDashLine(Store.data[key]);
+});
+
+/* ============================================================
+   KEMASUKAN DATA
+   ============================================================ */
+let entryState=null; // current rec being edited
+
+function fillYearMonthSelectors(){
+  const ys=document.getElementById('entryYear');
+  const ms=document.getElementById('entryMonth');
+  const now=new Date();
+  const y0=now.getFullYear();
+  ys.innerHTML=''; ms.innerHTML='';
+  for(let y=y0+1;y>=y0-5;y--){const o=document.createElement('option');o.value=y;o.textContent=y;ys.appendChild(o);}
+  ys.value=y0;
+  MONTHS.forEach((m,i)=>{const o=document.createElement('option');o.value=i+1;o.textContent=m;ms.appendChild(o);});
+  ms.value=now.getMonth()+1;
+}
+
+function renderEntryView(){
+  fillYearMonthSelectors();
+  buildEntryGrid();
+  renderSavedList();
+  // preload if exists
+  const k=keyOf(+entryYear.value,+entryMonth.value);
+  entryState = Store.data[k] ? JSON.parse(JSON.stringify(Store.data[k])) : newRec(+entryYear.value,+entryMonth.value);
+  fillEntryInputs();
+}
+
+function buildEntryGrid(){
+  const tbl=document.getElementById('entryGrid');
+  let html='<thead><tr><th>Juzuk</th>';
+  TINGKATAN.forEach(tk=>html+=`<th>Tingkatan ${tk}</th>`);
+  html+='</tr></thead><tbody>';
+  for(let j=1;j<=30;j++){
+    html+=`<tr><td class="jz">Juzuk ${j}</td>`;
+    TINGKATAN.forEach(tk=>{
+      html+=`<td><input type="number" min="0" data-tk="${tk}" data-j="${j-1}" value="0"></td>`;
+    });
+    html+='</tr>';
+  }
+  html+='<tr class="khatam"><td class="jz">KHATAM</td>';
+  TINGKATAN.forEach(tk=>html+=`<td><input type="number" min="0" data-tk="${tk}" data-k="1" value="0"></td>`);
+  html+='</tr></tbody>';
+  html+='<tfoot><tr><td>JUMLAH</td>';
+  TINGKATAN.forEach(tk=>html+=`<td id="entryTot${tk}">0</td>`);
+  html+='</tr></tfoot>';
+  tbl.innerHTML=html;
+  tbl.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input',onEntryInput);
+    inp.addEventListener('focus',e=>e.target.select());
+  });
+}
+function onEntryInput(e){
+  const inp=e.target; const tk=+inp.dataset.tk;
+  const v=Math.max(0, Math.floor(+inp.value||0));
+  if('k' in inp.dataset) entryState.t[tk].k=v;
+  else entryState.t[tk].j[+inp.dataset.j]=v;
+  document.getElementById('entryTot'+tk).textContent=totalT(entryState.t[tk]).toLocaleString();
+}
+function fillEntryInputs(){
+  document.querySelectorAll('#entryGrid input').forEach(inp=>{
+    const tk=+inp.dataset.tk;
+    inp.value = ('k' in inp.dataset)? entryState.t[tk].k : entryState.t[tk].j[+inp.dataset.j];
+  });
+  TINGKATAN.forEach(tk=>document.getElementById('entryTot'+tk).textContent=totalT(entryState.t[tk]).toLocaleString());
+  const y=entryState.year,m=entryState.month;
+  document.getElementById('entryGridTitle').textContent=`Bilangan Pelajar Mengikut Juzuk — ${MONTHS[m-1]} ${y}`;
+}
+
+const entryYear=document.getElementById('entryYear');
+const entryMonth=document.getElementById('entryMonth');
+function syncEntryHeader(){
+  entryState = newRec(+entryYear.value,+entryMonth.value);
+  const k=keyOf(+entryYear.value,+entryMonth.value);
+  if(Store.data[k]) entryState=JSON.parse(JSON.stringify(Store.data[k]));
+  fillEntryInputs();
+}
+document.getElementById('loadEntry').addEventListener('click',()=>{
+  const k=keyOf(+entryYear.value,+entryMonth.value);
+  if(Store.data[k]){ entryState=JSON.parse(JSON.stringify(Store.data[k])); fillEntryInputs(); toast('Data '+labelOf(entryState)+' dimuatkan'); }
+  else{ entryState=newRec(+entryYear.value,+entryMonth.value); fillEntryInputs(); toast('Tiada data untuk bulan ini — borang kosong disediakan'); }
+});
+entryYear.addEventListener('change',syncEntryHeader);
+entryMonth.addEventListener('change',syncEntryHeader);
+
+document.getElementById('clearEntry').addEventListener('click',()=>{
+  entryState=newRec(+entryYear.value,+entryMonth.value); fillEntryInputs(); toast('Borang dikosongkan');
+});
+document.getElementById('saveEntry').addEventListener('click',()=>{
+  const tot=totalRec(entryState);
+  if(tot===0){ toast('Tiada data untuk disimpan.',true); return; }
+  const k=keyOf(entryState.year,entryState.month);
+  Store.data[k]=JSON.parse(JSON.stringify(entryState));
+  Store.save();
+  renderSavedList(); refreshAllSelectors();
+  toast('✅ Disimpan: '+labelOf(entryState)+' ('+tot+' pelajar)');
+});
+
+function renderSavedList(){
+  const wrap=document.getElementById('savedList');
+  const ks=sortedKeys().reverse();
+  if(!ks.length){ wrap.innerHTML='<div class="empty" style="padding:20px">Belum ada rekod tersimpan.</div>'; return; }
+  wrap.innerHTML='';
+  ks.forEach(k=>{
+    const r=Store.data[k];
+    const item=document.createElement('div'); item.className='saved-item';
+    item.innerHTML=`<div><div class="nm">${labelOf(r)}</div>
+      <div class="mt">${totalRec(r).toLocaleString()} pelajar · ${khatamRec(r)} khatam</div></div>
+      <div class="sp"></div>
+      <button class="btn ghost sm" data-edit="${k}">Edit</button>
+      <button class="btn danger sm" data-del="${k}">Padam</button>`;
+    wrap.appendChild(item);
+  });
+  wrap.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{
+    const r=Store.data[b.dataset.edit];
+    entryYear.value=r.year; entryMonth.value=r.month;
+    entryState=JSON.parse(JSON.stringify(r)); fillEntryInputs();
+    window.scrollTo({top:document.getElementById('entryGrid').offsetTop-120,behavior:'smooth'});
+    toast('Mengedit '+labelOf(r));
+  }));
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{
+    const r=Store.data[b.dataset.del];
+    if(confirm('Padam rekod '+labelOf(r)+'?')){
+      delete Store.data[b.dataset.del]; Store.save(); renderSavedList(); refreshAllSelectors(); toast('Rekod dipadam');
+    }
+  }));
+}
+
+/* ============================================================
+   PERBANDINGAN
+   ============================================================ */
+let cmpCharts=[];
+function refreshCompareSelectors(){
+  const A=document.getElementById('cmpA'), B=document.getElementById('cmpB');
+  const ks=sortedKeys().reverse();
+  [A,B].forEach(sel=>{sel.innerHTML=''; ks.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=labelOf(Store.data[k]);sel.appendChild(o);});});
+  if(ks.length>=2){ A.value=ks[1]; B.value=ks[0]; } // B=terkini, A=sebelum
+  document.getElementById('compareBody').innerHTML = ks.length<1
+    ? '<div class="empty">Belum ada data. Masukkan sekurang-kurangnya satu bulan.</div>'
+    : '<div class="empty">Pilih dua bulan & tekan <b>Bandingkan</b>.</div>';
+}
+document.getElementById('runCompare').addEventListener('click',runCompare);
+function runCompare(){
+  const ka=document.getElementById('cmpA').value, kb=document.getElementById('cmpB').value;
+  const scope=document.getElementById('cmpScope').value;
+  if(!ka||!kb){ toast('Pilih dua bulan.',true); return; }
+  const ra=Store.data[ka], rb=Store.data[kb];
+  cmpCharts.forEach(c=>c.destroy()); cmpCharts=[];
+  const body=document.getElementById('compareBody');
+  const labels=GROUPS.map(g=>g.label).concat(['Khatam']);
+
+  const tks = scope==='all'? TINGKATAN : [+scope];
+  let html='';
+  // summary cards for keseluruhan
+  if(scope==='all'){
+    const kA=khatamRec(ra), kB=khatamRec(rb), tA=totalRec(ra), tB=totalRec(rb);
+    const pA=tA?kA/tA*100:0, pB=tB?kB/tB*100:0;
+    html+=`<div class="stats" style="margin-bottom:18px">
+      ${cmpStat('Jumlah Pelajar', tA, tB, labelOf(ra), labelOf(rb))}
+      ${cmpStat('Jumlah Khatam', kA, kB, labelOf(ra), labelOf(rb))}
+      ${cmpStatPct('Peratus Khatam', pA, pB)}
+      ${cmpStat('Beza Khatam', 0, kB-kA, '', '', true)}
+    </div>`;
+  }
+  html+='<div class="charts-2" id="cmpCharts"></div>';
+  body.innerHTML=html;
+  const grid=document.getElementById('cmpCharts');
+
+  tks.forEach(tk=>{
+    const tA = tk==='all'? combineAll(ra): ra.t[tk];
+    const tB = tk==='all'? combineAll(rb): rb.t[tk];
+    const gA=groupPct(tA), gB=groupPct(tB);
+    // bar card
+    const barCard=document.createElement('div'); barCard.className='card';
+    barCard.innerHTML=`<p class="sec-title">Tingkatan ${tk} — Graf Bar</p><div class="chart-wrap" style="height:280px"><canvas></canvas></div>`;
+    grid.appendChild(barCard);
+    cmpCharts.push(new Chart(barCard.querySelector('canvas'),{
+      type:'bar',
+      data:{labels,datasets:[
+        {label:labelOf(ra),data:gA,backgroundColor:'#4f8cff'},
+        {label:labelOf(rb),data:gB,backgroundColor:'#f97316'}
+      ]},
+      options:darkBarOpts()
+    }));
+    // line card
+    const lineCard=document.createElement('div'); lineCard.className='card';
+    lineCard.innerHTML=`<p class="sec-title">Tingkatan ${tk} — Graf Garis</p><div class="chart-wrap" style="height:280px"><canvas></canvas></div>`;
+    grid.appendChild(lineCard);
+    cmpCharts.push(new Chart(lineCard.querySelector('canvas'),{
+      type:'line',
+      data:{labels,datasets:[
+        {label:labelOf(ra),data:gA,borderColor:'#4f8cff',backgroundColor:'transparent',tension:.3,pointRadius:3,borderWidth:2},
+        {label:labelOf(rb),data:gB,borderColor:'#f97316',backgroundColor:'transparent',tension:.3,pointRadius:3,borderWidth:2}
+      ]},
+      options:darkLineOpts('Peratus (%)')
+    }));
+  });
+}
+function cmpStat(lbl,a,b,la,lb,diffMode){
+  const d = diffMode? b : b-a;
+  const pill = diffMode
+    ? `<span class="pill ${b>0?'up':b<0?'down':'flat'}">${b>0?'+':''}${b} hafiz</span>`
+    : `<span class="pill ${d>0?'up':d<0?'down':'flat'}">${d>0?'▲':d<0?'▼':'■'} ${Math.abs(d)}</span>`;
+  return `<div class="stat"><div class="val">${(diffMode?b:b).toLocaleString()}</div>
+    <div class="lbl">${lbl}${diffMode?'':' ('+lb+')'}</div>
+    <div class="sub">${diffMode?'':la+': '+a.toLocaleString()+' → '+lb+': '+b.toLocaleString()} ${pill}</div></div>`;
+}
+function cmpStatPct(lbl,a,b){
+  const d=b-a;
+  return `<div class="stat"><div class="val">${b.toFixed(1)}%</div>
+    <div class="lbl">${lbl}</div>
+    <div class="sub">${a.toFixed(1)}% → ${b.toFixed(1)}% <span class="pill ${d>0?'up':d<0?'down':'flat'}">${d>0?'▲':d<0?'▼':'■'} ${Math.abs(d).toFixed(1)}%</span></div></div>`;
+}
+function darkBarOpts(){
+  const c=themeColors();
+  return {
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:c.legend,boxWidth:14,font:{size:12}}},
+      tooltip:{callbacks:{label:x=>x.dataset.label+': '+x.parsed.y.toFixed(1)+'%'}}},
+    scales:{x:{grid:{display:false},ticks:{color:c.axis,font:{size:10}}},
+      y:{grid:{color:c.grid},ticks:{color:c.axis,callback:v=>v+'%'},beginAtZero:true}}
+  };
+}
+
+/* ============================================================
+   ANALISIS KEMAJUAN (trend Januari -> bulan semasa)
+   ============================================================ */
+let anaCharts=[];
+function fillAnaYear(){
+  const sel=document.getElementById('anaYear');
+  const ys=distinctYears();
+  const cur=sel.value;
+  sel.innerHTML='';
+  ys.forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y;sel.appendChild(o);});
+  if(cur && ys.includes(+cur)) sel.value=cur;
+}
+document.getElementById('anaYear').addEventListener('change',renderAnalysis);
+document.getElementById('anaScope').addEventListener('change',e=>{
+  document.getElementById('anaTWrap').style.display = e.target.value==='byT'?'flex':'none';
+  renderAnalysis();
+});
+document.getElementById('anaTingkatan').addEventListener('change',renderAnalysis);
+
+function anaLineCard(title, sub, height){
+  const div=document.createElement('div'); div.className='card';
+  div.innerHTML=`<p class="sec-title">${title}</p>${sub?`<p class="sec-sub">${sub}</p>`:''}
+    <div class="chart-wrap" style="height:${height||300}px"><canvas></canvas></div>`;
+  return div;
+}
+function ds(label,data,color,fill){
+  return {label,data,borderColor:color,
+    backgroundColor: fill? hexA(color,.12):'transparent',
+    fill:!!fill, tension:.3, pointRadius:3, pointHoverRadius:5, borderWidth:2, spanGaps:true};
+}
+function hexA(hex,a){
+  const h=hex.replace('#',''); const r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function deltaPill(val, unit, decimals){
+  const d= decimals!=null? val.toFixed(decimals): val;
+  const cls = val>0?'up':val<0?'down':'flat';
+  const arrow = val>0?'▲':val<0?'▼':'■';
+  return `<span class="pill ${cls}">${arrow} ${val>0?'+':''}${d}${unit||''} sejak Jan</span>`;
+}
+
+function renderAnalysis(){
+  fillAnaYear();
+  const yearSel=document.getElementById('anaYear');
+  const year=+yearSel.value;
+  const scope=document.getElementById('anaScope').value;
+  const body=document.getElementById('anaBody');
+  anaCharts.forEach(c=>c.destroy()); anaCharts=[];
+
+  if(!year){
+    body.innerHTML='<div class="empty"><h3 style="margin:0 0 6px">Belum ada data</h3>'+
+      '<p class="muted">Masukkan data bulanan dalam <b>Kemasukan Data</b> untuk melihat trend kemajuan.</p></div>';
+    return;
+  }
+  const keys=yearMonthKeys(year);
+  const recs=keys.map(k=>Store.data[k]);
+  const labels=recs.map(r=>MONTHS[r.month-1]);
+  body.innerHTML='';
+
+  // nota bila data terlalu sedikit
+  if(keys.length<2){
+    const note=document.createElement('div');
+    note.className='card'; note.style.marginBottom='18px';
+    note.style.borderColor='var(--gold)';
+    note.innerHTML=`<div style="display:flex;gap:12px;align-items:flex-start">
+      <div style="font-size:22px">💡</div>
+      <div><b>Baru ${keys.length} bulan direkod untuk tahun ${year}.</b>
+      <div class="sec-sub" style="margin:4px 0 0">Graf trend akan makin bermakna apabila encik tambah data bulan lain (Januari, Februari, dan seterusnya). Struktur analisis sudah sedia — cuma perlu lebih banyak titik data.</div></div></div>`;
+    body.appendChild(note);
+  }
+
+  if(scope==='all') renderAnaAll(year, recs, labels, body);
+  else renderAnaByT(year, recs, labels, body);
+}
+
+function renderAnaAll(year, recs, labels, body){
+  const hafiz=recs.map(khatamRec);
+  const khPct=recs.map(khatamPctRec);
+  const tgtPct=recs.map(targetPctAll);
+  const avgJz=recs.map(avgJuzukRec);
+  const jum=recs.map(totalRec);
+
+  // summary delta (bulan terkini vs bulan pertama)
+  const first=0, last=recs.length-1;
+  const sum=document.createElement('div'); sum.className='stats'; sum.style.marginBottom='18px';
+  sum.innerHTML=`
+    ${anaStat('Bilangan Hafiz', hafiz[last], deltaPill(hafiz[last]-hafiz[first],' hafiz'))}
+    ${anaStat('Peratus Khatam', khPct[last].toFixed(1)+'%', deltaPill(khPct[last]-khPct[first],'%',1))}
+    ${anaStat('Capai Sasaran', tgtPct[last].toFixed(1)+'%', deltaPill(tgtPct[last]-tgtPct[first],'%',1))}
+    ${anaStat('Purata Juzuk', avgJz[last].toFixed(1), deltaPill(avgJz[last]-avgJz[first],' juzuk',1))}`;
+  body.appendChild(sum);
+
+  // Chart 1: kemajuan bilangan hafiz (area)
+  const c1=anaLineCard('Kemajuan Bilangan Hafiz (Khatam)','Jumlah pelajar telah khatam setiap bulan',300);
+  body.appendChild(c1);
+  anaCharts.push(new Chart(c1.querySelector('canvas'),{type:'line',
+    data:{labels,datasets:[ds('Bilangan Hafiz',hafiz,'#10b981',true)]},
+    options:darkLineOpts('Bilangan pelajar')}));
+
+  // Chart 2: peratus khatam & capai sasaran
+  const c2=anaLineCard('Peratus Khatam & Peratus Capai Sasaran','Keseluruhan semua tingkatan',300);
+  body.appendChild(c2);
+  anaCharts.push(new Chart(c2.querySelector('canvas'),{type:'line',
+    data:{labels,datasets:[ds('Peratus Khatam',khPct,'#f5b942'),ds('Capai Sasaran',tgtPct,'#4f8cff')]},
+    options:darkLineOpts('Peratus (%)')}));
+
+  // Chart 3: purata juzuk
+  const c3=anaLineCard('Purata Juzuk Dihafaz (Keseluruhan)','Purata bilangan juzuk setiap pelajar',300);
+  body.appendChild(c3);
+  anaCharts.push(new Chart(c3.querySelector('canvas'),{type:'line',
+    data:{labels,datasets:[ds('Purata Juzuk',avgJz,'#a855f7',true)]},
+    options:darkLineOpts('Juzuk (0-30)')}));
+
+  // Chart 4: jumlah pelajar
+  const c4=anaLineCard('Jumlah Pelajar Keseluruhan',null,260);
+  body.appendChild(c4);
+  anaCharts.push(new Chart(c4.querySelector('canvas'),{type:'line',
+    data:{labels,datasets:[ds('Jumlah Pelajar',jum,'#2dd4bf')]},
+    options:darkLineOpts('Bilangan pelajar')}));
+}
+
+function renderAnaByT(year, recs, labels, body){
+  const pick=document.getElementById('anaTingkatan').value;
+  const tks = pick==='all'? TINGKATAN : [+pick];
+
+  // ringkasan bila satu tingkatan sahaja
+  if(pick!=='all'){
+    const tk=+pick;
+    const tgt=recs.map(r=>targetPct(r.t[tk],tk));
+    const avg=recs.map(r=>avgJuzukT(r.t[tk]));
+    const kh=recs.map(r=>+r.t[tk].k||0);
+    const first=0,last=recs.length-1;
+    const sum=document.createElement('div'); sum.className='stats'; sum.style.marginBottom='18px';
+    const tgtName = TARGET[tk]==='khatam'?'Khatam':'Juzuk '+TARGET[tk];
+    sum.innerHTML=`
+      ${anaStat('Capai Sasaran ('+tgtName+')', tgt[last].toFixed(1)+'%', deltaPill(tgt[last]-tgt[first],'%',1))}
+      ${anaStat('Purata Juzuk', avg[last].toFixed(1), deltaPill(avg[last]-avg[first],' juzuk',1))}
+      ${anaStat('Bilangan Hafiz', kh[last], deltaPill(kh[last]-kh[first],' hafiz'))}
+      ${anaStat('Jumlah Pelajar', totalT(recs[last].t[tk]), '')}`;
+    body.appendChild(sum);
+  }
+
+  const color=tk=>T_COLORS[tk];
+  // Chart: capai sasaran
+  const c1=anaLineCard('Peratus Capai Sasaran'+(pick==='all'?' Mengikut Tingkatan':' — Tingkatan '+pick),
+    'Sasaran: T1 J6 · T2 J14 · T3 J22 · T4 J28 · T5 Khatam',300);
+  body.appendChild(c1);
+  anaCharts.push(new Chart(c1.querySelector('canvas'),{type:'line',
+    data:{labels,datasets:tks.map(tk=>ds('Tingkatan '+tk, recs.map(r=>targetPct(r.t[tk],tk)), color(tk), tks.length===1))},
+    options:darkLineOpts('Peratus (%)')}));
+
+  // Chart: purata juzuk
+  const c2=anaLineCard('Purata Juzuk Dihafaz'+(pick==='all'?' Mengikut Tingkatan':''),null,300);
+  body.appendChild(c2);
+  anaCharts.push(new Chart(c2.querySelector('canvas'),{type:'line',
+    data:{labels,datasets:tks.map(tk=>ds('Tingkatan '+tk, recs.map(r=>avgJuzukT(r.t[tk])), color(tk), tks.length===1))},
+    options:darkLineOpts('Juzuk (0-30)')}));
+
+  // Chart: bilangan hafiz
+  const c3=anaLineCard('Bilangan Hafiz (Khatam)'+(pick==='all'?' Mengikut Tingkatan':''),null,300);
+  body.appendChild(c3);
+  anaCharts.push(new Chart(c3.querySelector('canvas'),{type:'line',
+    data:{labels,datasets:tks.map(tk=>ds('Tingkatan '+tk, recs.map(r=>+r.t[tk].k||0), color(tk), tks.length===1))},
+    options:darkLineOpts('Bilangan pelajar')}));
+}
+
+function anaStat(lbl, val, pill){
+  return `<div class="stat"><div class="val">${(typeof val==='number'?val.toLocaleString():val)}</div>
+    <div class="lbl">${lbl}</div><div class="sub">${pill||''}</div></div>`;
+}
+
+/* ============================================================
+   JANA LAPORAN
+   ============================================================ */
+let reportCharts=[];
+function refreshReportSelectors(){
+  const m=document.getElementById('rptMonth'), c=document.getElementById('rptCmpMonth');
+  const ks=sortedKeys().reverse();
+  [m,c].forEach(sel=>{sel.innerHTML=''; ks.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=labelOf(Store.data[k]);sel.appendChild(o);});});
+  if(ks.length>=2) c.value=ks[1];
+}
+document.getElementById('rptMode').addEventListener('change',e=>{
+  document.getElementById('rptCmpWrap').style.display = e.target.value==='compare'?'flex':'none';
+});
+document.getElementById('genReport').addEventListener('click',genReport);
+document.getElementById('printReport').addEventListener('click',()=>window.print());
+
+function genReport(){
+  const mk=document.getElementById('rptMonth').value;
+  if(!mk){ toast('Tiada bulan untuk dilaporkan.',true); return; }
+  const mode=document.getElementById('rptMode').value;
+  const scope=document.getElementById('rptScope').value;
+  const rec=Store.data[mk];
+  const cmpKey = mode==='compare'? document.getElementById('rptCmpMonth').value : null;
+  const cmp = cmpKey? Store.data[cmpKey] : null;
+  if(mode==='compare' && cmpKey===mk){ toast('Pilih bulan perbandingan yang berbeza.',true); return; }
+
+  reportCharts.forEach(c=>c.destroy()); reportCharts=[];
+  const out=document.getElementById('reportOutput');
+  const tks = scope==='all'? TINGKATAN : [+scope];
+
+  const jumlah=totalRec(rec), khatam=khatamRec(rec), khYTD=khatamYTD(rec);
+  const pct = jumlah? khatam/jumlah*100:0;
+
+  let html=`<div class="paper" id="paperDoc">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div style="font-size:12px;color:#0f766e;font-weight:800;letter-spacing:1px">UNIT QURANIK · JAB. PENGAJIAN ISLAM</div>
+        <h2>Laporan Hafazan Al-Quran</h2>
+        <div class="rsub">MRSM Kota Putra (Ulul Albab) — ${labelOf(rec)}${cmp?' &nbsp;·&nbsp; Perbandingan dengan '+labelOf(cmp):''} ${scope!=='all'?' · Tingkatan '+scope:''}</div>
+      </div>
+      <div style="text-align:right;font-size:12px;color:#64748b">📖 2026</div>
+    </div>
+    <div class="rmeta">
+      <div class="m"><div class="k">Jumlah Pelajar</div><div class="v">${jumlah.toLocaleString()}</div></div>
+      <div class="m"><div class="k">Khatam (bulan ini)</div><div class="v">${khatam.toLocaleString()}</div></div>
+      <div class="m"><div class="k">Khatam Tahun ${rec.year}</div><div class="v">${khYTD.toLocaleString()}</div></div>
+      <div class="m"><div class="k">Peratus Khatam</div><div class="v">${pct.toFixed(1)}%</div></div>
+    </div>`;
+
+  // Data table (juzuk breakdown)
+  html+=buildReportTable(rec,tks);
+
+  // charts placeholders
+  html+='<div class="rgrid" id="rptBars"></div>';
+  html+='<div class="rchart"><h3>Graf Garis — Semua Tingkatan (Kumpulan Juzuk)</h3><div style="height:340px"><canvas id="rptLineAll"></canvas></div></div>';
+  if(cmp){
+    html+='<div class="rgrid" id="rptCmpBars"></div>';
+  }
+
+  html+=`<div class="rfoot"><span>Dijana oleh Dashboard Laporan Hafazan · Unit Quranik</span><span>Tarikh cetak: ${new Date().toLocaleDateString('ms-MY')}</span></div>`;
+  html+='</div>';
+  out.style.display='block';
+  out.innerHTML=html;
+  document.getElementById('printReport').style.display='inline-flex';
+
+  // build charts
+  const labels=GROUPS.map(g=>g.label).concat(['Khatam']);
+  const barsWrap=document.getElementById('rptBars');
+  tks.forEach(tk=>{
+    const div=document.createElement('div'); div.className='rchart';
+    div.innerHTML=`<h3>Prestasi Tingkatan ${tk} (Graf Bar)</h3><div style="height:240px"><canvas></canvas></div>`;
+    barsWrap.appendChild(div);
+    const t=rec.t[tk];
+    reportCharts.push(new Chart(div.querySelector('canvas'),{
+      type:'bar',
+      data:{labels,datasets:[{label:labelOf(rec),data:groupPct(t),backgroundColor:'#10b981'}]},
+      options:lightBarOpts()
+    }));
+  });
+  // line all tingkatan
+  reportCharts.push(new Chart(document.getElementById('rptLineAll'),{
+    type:'line',
+    data:{labels,datasets:tks.map(tk=>({
+      label:'Tingkatan '+tk, data:groupPct(rec.t[tk]),
+      borderColor:T_COLORS[tk], backgroundColor:'transparent', tension:.3, pointRadius:3, borderWidth:2
+    }))},
+    options:lightLineOpts()
+  }));
+  // comparison bars
+  if(cmp){
+    const cw=document.getElementById('rptCmpBars');
+    const head=document.createElement('div'); head.style.gridColumn='1/-1';
+    head.innerHTML=`<h3 style="font-size:15px;color:#0f172a;border-left:4px solid #f97316;padding-left:10px;margin:10px 0 0">Perbandingan ${labelOf(rec)} vs ${labelOf(cmp)}</h3>`;
+    cw.appendChild(head);
+    tks.forEach(tk=>{
+      const div=document.createElement('div'); div.className='rchart';
+      div.innerHTML=`<h3>Tingkatan ${tk}</h3><div style="height:240px"><canvas></canvas></div>`;
+      cw.appendChild(div);
+      reportCharts.push(new Chart(div.querySelector('canvas'),{
+        type:'bar',
+        data:{labels,datasets:[
+          {label:labelOf(cmp),data:groupPct(cmp.t[tk]),backgroundColor:'#94a3b8'},
+          {label:labelOf(rec),data:groupPct(rec.t[tk]),backgroundColor:'#10b981'}
+        ]},
+        options:lightBarOpts()
+      }));
+    });
+  }
+  window.scrollTo({top:out.offsetTop-90,behavior:'smooth'});
+  toast('Laporan dijana. Tekan "Cetak PDF" untuk simpan sebagai PDF.');
+}
+
+function buildReportTable(rec,tks){
+  let h='<h3 style="font-size:14px;color:#0f172a;border-left:4px solid #10b981;padding-left:10px;margin:8px 0 6px">Prestasi Pelajar Mengikut Juzuk</h3>';
+  h+='<table class="rt"><thead><tr><th>Juzuk</th>';
+  tks.forEach(tk=>h+=`<th>T${tk} (Bil)</th><th>T${tk} (%)</th>`);
+  h+='</tr></thead><tbody>';
+  const totals={}; tks.forEach(tk=>totals[tk]=totalT(rec.t[tk])||1);
+  for(let j=1;j<=30;j++){
+    // skip fully-empty juzuk rows to keep report compact
+    let any=false; tks.forEach(tk=>{ if((+rec.t[tk].j[j-1]||0)>0) any=true; });
+    if(!any) continue;
+    h+=`<tr><td><b>Juzuk ${j}</b></td>`;
+    tks.forEach(tk=>{const v=+rec.t[tk].j[j-1]||0; h+=`<td>${v}</td><td>${(v/totals[tk]*100).toFixed(2)}</td>`;});
+    h+='</tr>';
+  }
+  h+='<tr class="k"><td>KHATAM</td>';
+  tks.forEach(tk=>{const v=+rec.t[tk].k||0; h+=`<td>${v}</td><td>${(v/totals[tk]*100).toFixed(2)}</td>`;});
+  h+='</tr><tr class="t"><td>JUMLAH</td>';
+  tks.forEach(tk=>h+=`<td>${totalT(rec.t[tk])}</td><td>100</td>`);
+  h+='</tr></tbody></table>';
+  return h;
+}
+function lightBarOpts(){
+  return {responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{labels:{color:'#334155',boxWidth:12,font:{size:11}}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(1)+'%'}}},
+    scales:{x:{grid:{display:false},ticks:{color:'#475569',font:{size:10}}},
+      y:{grid:{color:'#e2e8f0'},ticks:{color:'#475569',callback:v=>v+'%'},beginAtZero:true}}};
+}
+function lightLineOpts(){
+  return {responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{labels:{color:'#334155',boxWidth:14,font:{size:11}}}},
+    scales:{x:{grid:{color:'#eef2f7'},ticks:{color:'#475569',font:{size:10}}},
+      y:{grid:{color:'#eef2f7'},ticks:{color:'#475569',callback:v=>v+'%'},title:{display:true,text:'Peratus (%)',color:'#475569'},beginAtZero:true}}};
+}
+
+/* ============================================================
+   SETTINGS / BACKUP
+   ============================================================ */
+document.getElementById('exportJson').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(Store.data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url;
+  a.download='sandaran_hafazan_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(url);
+  toast('Sandaran dimuat turun');
+});
+document.getElementById('importJson').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const obj=JSON.parse(r.result);
+      if(typeof obj!=='object') throw 0;
+      Store.data=obj; Store.save();
+      refreshAllSelectors(); renderSavedList(); updateStoreStatus();
+      toast('✅ Sandaran diimport ('+Object.keys(obj).length+' bulan)');
+    }catch(err){ toast('Fail tidak sah.',true); }
+  };
+  r.readAsText(f); e.target.value='';
+});
+document.getElementById('wipeAll').addEventListener('click',()=>{
+  if(confirm('Padam SEMUA data hafazan? Tindakan ini tidak boleh dibatalkan. Pastikan anda ada sandaran.')){
+    Store.data={}; Store.save(); refreshAllSelectors(); renderSavedList(); renderDashboard(); toast('Semua data dipadam');
+  }
+});
+
+/* ============================================================
+   REFRESH ALL SELECTORS
+   ============================================================ */
+function refreshAllSelectors(){
+  fillMonthSelect(document.getElementById('globalMonth'));
+  fillAnaYear();
+  refreshCompareSelectors();
+  refreshReportSelectors();
+}
+
+/* ============================================================
+   SEED DATA (contoh Jun 2026 dari PDF + Jun 2025 anggaran)
+   ============================================================ */
+function expandGroups(g){ // g: {"1-2":n,...,"26-30":n, khatam:n} -> emptyT
+  const t=emptyT();
+  GROUPS.forEach(grp=>{
+    const val=g[grp.label]||0; const n=grp.to-grp.from+1;
+    const base=Math.floor(val/n); let rem=val-base*n;
+    for(let j=grp.from;j<=grp.to;j++){ t.j[j-1]=base+(rem>0?1:0); if(rem>0)rem--; }
+  });
+  t.k=g.khatam||0;
+  return t;
+}
+function seedIfEmpty(){
+  if(Object.keys(Store.data).length) return;
+  // Jun 2026 — data sebenar dari PDF
+  const jun26=newRec(2026,6);
+  const set=(tk,pairs,kh)=>{ pairs.forEach(([j,v])=>jun26.t[tk].j[j-1]=v); jun26.t[tk].k=kh||0; };
+  set(1,[[1,8],[2,66],[3,45],[4,5],[5,2],[6,2]],0);
+  set(2,[[4,1],[5,8],[6,10],[7,18],[8,26],[9,22],[10,14],[11,10],[12,5],[13,6],[14,3],[16,1],[17,1],[18,2],[22,1],[27,1]],0);
+  set(3,[[6,2],[7,5],[8,3],[9,7],[10,5],[11,24],[12,7],[13,14],[14,13],[15,9],[16,8],[17,8],[18,2],[19,5],[20,4],[21,4],[22,1],[24,1],[26,1],[28,1]],3);
+  set(4,[[8,2],[9,2],[10,3],[11,1],[12,5],[13,5],[14,1],[15,4],[16,7],[17,5],[18,5],[19,8],[20,7],[21,5],[22,5],[23,4],[24,4],[25,3],[26,3],[27,5],[28,2],[29,3]],31);
+  set(5,[[10,2],[11,1],[13,1],[14,1],[16,2],[17,3],[18,4],[19,2],[20,4],[21,5],[22,4],[23,3],[24,4],[25,13],[26,5],[27,7],[28,7],[29,2],[30,1]],86);
+  Store.data['2026-6']=jun26;
+
+  // Jun 2025 — anggaran daripada data berkumpulan dalam PDF (untuk demo perbandingan)
+  const g25={
+    1:{"1-2":86,"3-5":41,"6-10":0,"11-15":0,"16-20":0,"21-25":0,"26-30":0,khatam:0},
+    2:{"1-2":0,"3-5":29,"6-10":85,"11-15":11,"16-20":3,"21-25":0,"26-30":0,khatam:0},
+    3:{"1-2":0,"3-5":0,"6-10":20,"11-15":47,"16-20":28,"21-25":17,"26-30":1,khatam:6},
+    4:{"1-2":0,"3-5":0,"6-10":3,"11-15":13,"16-20":39,"21-25":39,"26-30":23,khatam:39},
+    5:{"1-2":0,"3-5":0,"6-10":1,"11-15":3,"16-20":17,"21-25":21,"26-30":29,khatam:74},
+  };
+  const jun25=newRec(2025,6);
+  TINGKATAN.forEach(tk=>jun25.t[tk]=expandGroups(g25[tk]));
+  Store.data['2025-6']=jun25;
+  Store.save();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+Store.load();
+seedIfEmpty();
+applyTheme(Theme.get());
+updateStoreStatus();
+refreshAllSelectors();
+renderDashboard();
+</script>
+</body>
+</html>
